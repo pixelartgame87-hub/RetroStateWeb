@@ -1,4 +1,5 @@
 export const MEDIA_ASSETS = {
+  officialLogo: '/assets/aistudio/Sin_t_tulo5_53609d3e.jpg',
   heroWorkbench: '/src/assets/images/hero_retro_workbench_1798333628947.jpg',
   repairPcb: '/src/assets/images/repair_pcb_recap_1798333628773.jpg',
   storeSnes: '/src/assets/images/store_snes_restored_1798333629228.jpg',

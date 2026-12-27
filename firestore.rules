@@ -64,6 +64,10 @@ service cloud.firestore {
       );
     }
 
+    function isBoundedPublicList() {
+      return request.query.limit != null && request.query.limit <= 100;
+    }
+
     // --- Validation Blueprints ---
     function isValidAdminRole(data, docId) {
       return data.keys().hasAll(['uid', 'grantedAt']) &&
@@ -333,7 +337,7 @@ service cloud.firestore {
     // Public profiles (no PII)
     match /publicProfiles/{userId} {
       allow get: if isValidId(userId);
-      allow list: if resource.data.uid is string;
+      allow list: if isBoundedPublicList();
       allow create: if isValidId(userId) && isOwner(userId) && isValidPublicProfile(incoming(), userId) &&
         incoming().reputation == 0 && incoming().postsCount == 0 &&
         incoming().solutionsCount == 0 && incoming().listingsCount == 0 &&
@@ -372,7 +376,7 @@ service cloud.firestore {
     // Official Store Products
     match /storeProducts/{productId} {
       allow get: if isValidId(productId);
-      allow list: if resource.data.availability is string;
+      allow list: if isBoundedPublicList();
       allow create: if isValidId(productId) && isAdmin() && isValidStoreProduct(incoming()) &&
         incoming().authorId == request.auth.uid &&
         incoming().createdAt == request.time && incoming().updatedAt == request.time;
@@ -390,7 +394,7 @@ service cloud.firestore {
     // Repairs Gallery
     match /repairs/{repairId} {
       allow get: if isValidId(repairId);
-      allow list: if resource.data.status is string;
+      allow list: if isBoundedPublicList();
       allow create: if isValidId(repairId) && isAdmin() && isValidRepairRecord(incoming()) &&
         incoming().authorId == request.auth.uid &&
         incoming().createdAt == request.time && incoming().updatedAt == request.time;
@@ -429,7 +433,7 @@ service cloud.firestore {
     // Mercado Retro Listings
     match /marketplaceListings/{listingId} {
       allow get: if isValidId(listingId);
-      allow list: if resource.data.status in ['Disponible', 'Reservado', 'Vendido'];
+      allow list: if isBoundedPublicList();
       allow create: if isValidId(listingId) && isVerifiedUser() && isValidMarketplaceListing(incoming()) &&
         incoming().sellerId == request.auth.uid &&
         (isAdmin() || (incoming().isOfficial == false && incoming().featured == false)) &&
@@ -456,7 +460,7 @@ service cloud.firestore {
     // Community Forum Posts
     match /forumPosts/{postId} {
       allow get: if isValidId(postId);
-      allow list: if resource.data.category is string;
+      allow list: if isBoundedPublicList();
       allow create: if isValidId(postId) && isVerifiedUser() && isValidForumPost(incoming()) &&
         incoming().authorId == request.auth.uid &&
         incoming().likesCount == 0 && incoming().commentsCount == 0 &&
@@ -491,7 +495,7 @@ service cloud.firestore {
       // Subcollection: Comments
       match /comments/{commentId} {
         allow get: if isValidId(postId) && isValidId(commentId);
-        allow list: if resource.data.postId == postId;
+        allow list: if isValidId(postId) && isBoundedPublicList();
         allow create: if isValidId(postId) && isValidId(commentId) && isVerifiedUser() &&
           isValidForumComment(incoming(), postId) &&
           incoming().authorId == request.auth.uid &&
@@ -548,7 +552,7 @@ service cloud.firestore {
     // Public Site Configuration
     match /siteConfig/{configId} {
       allow get: if isValidId(configId);
-      allow list: if resource.data.updatedAt is timestamp;
+      allow list: if isBoundedPublicList();
       allow create, update: if isValidId(configId) && isAdmin() && isValidSiteConfig(incoming()) && incoming().updatedAt == request.time;
       allow delete: if isValidId(configId) && isAdmin();
     }
@@ -556,7 +560,7 @@ service cloud.firestore {
     // Admin-managed categories
     match /categories/{categoryId} {
       allow get: if isValidId(categoryId);
-      allow list: if resource.data.scope in ['store', 'forum', 'repair'];
+      allow list: if isBoundedPublicList();
       allow create, update: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming()) && incoming().updatedAt == request.time;
       allow delete: if isValidId(categoryId) && isAdmin();
     }

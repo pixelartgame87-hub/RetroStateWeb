@@ -1,3 +1,4 @@
+import { MEDIA_ASSETS } from '../config/site';
 import { useAuth } from '../context/AuthContext';
 import type { RouteKey } from '../types/retro';
 
@@ -10,27 +11,17 @@ export function Footer({ onNavigate }: FooterProps) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-[#262B35] bg-[#0A0B0D] mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <footer className="border-t border-white/[0.06] bg-[#0a0a1c]/40 backdrop-blur-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           <div className="md:col-span-5">
             <div className="flex items-center gap-3 mb-4">
-              <svg
-                width="28"
-                height="28"
-                viewBox="0 0 28 28"
-                fill="none"
-                aria-hidden="true"
-                className="shrink-0"
-              >
-                <rect x="2" y="4" width="24" height="18" rx="2" stroke="#39D98A" strokeWidth="1.75" />
-                <rect x="5" y="7" width="14" height="12" fill="#121418" stroke="#262B35" strokeWidth="1" />
-                <line x1="7" y1="11" x2="17" y2="11" stroke="#39D98A" strokeWidth="1.25" />
-                <line x1="7" y1="14.5" x2="13" y2="14.5" stroke="#F97316" strokeWidth="1.25" />
-                <rect x="21" y="8" width="2.5" height="2.5" fill="#F97316" />
-                <rect x="21" y="13" width="2.5" height="2.5" fill="#39D98A" />
-                <line x1="9" y1="24" x2="19" y2="24" stroke="#A0A8B5" strokeWidth="1.75" strokeLinecap="round" />
-              </svg>
+              <img
+                src={MEDIA_ASSETS.officialLogo}
+                alt="Logo oficial de Retro State"
+                referrerPolicy="no-referrer"
+                className="w-10 h-10 rounded-md object-cover ring-1 ring-[#AEE8FB]/15 shrink-0"
+              />
               <span className="font-display font-extrabold text-xl tracking-tight text-[#F1F3F5]">
                 RETRO STATE
               </span>
@@ -99,7 +90,7 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-[#262B35] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#727B8A]">
+        <div className="mt-12 pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#7E89A6]">
           <p>© {year} RETRO STATE. Todos los derechos reservados.</p>
           <p>
             {siteConfig.instagramHandle ? `Instagram: ${siteConfig.instagramHandle}` : 'Redes configurables desde administración'}

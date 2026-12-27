@@ -30,7 +30,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#0A0B0D]/95 backdrop-blur-md border-b border-[#262B35]">
+    <header className="sticky top-0 z-40 w-full bg-[#0d0d22]/38 backdrop-blur-md border-b border-white/[0.07] shadow-[inset_0_-1px_0_rgba(174,232,251,0.05)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single-line brand wordmark */}
         <button
@@ -60,7 +60,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-[19px] h-[2px] bg-[#39D98A]"
+                    className="absolute inset-x-0 -bottom-[19px] h-[2px] bg-gradient-to-r from-[#39D98A]/60 via-[#39D98A] to-[#AEE8FB]/80 shadow-[0_0_12px_rgba(57,217,138,0.55)]"
                   />
                 )}
               </button>
@@ -83,7 +83,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
               <button
                 type="button"
                 onClick={() => setAccountOpen((v) => !v)}
-                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#F1F3F5] bg-[#121418] border border-[#262B35] rounded-md hover:border-[#39D98A]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#F1F3F5] bg-[#12142c]/75 border border-white/[0.12] rounded-md hover:border-[#AEE8FB]/55 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 aria-expanded={accountOpen}
               >
                 <UserIcon className="w-3.5 h-3.5 text-[#39D98A]" aria-hidden="true" />
@@ -104,8 +104,8 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
                     onClick={() => setAccountOpen(false)}
                     aria-hidden="true"
                   />
-                  <div className="absolute right-0 mt-2 w-56 z-20 bg-[#121418] border border-[#262B35] rounded-lg py-1.5 shadow-xl">
-                    <div className="px-3.5 py-2 border-b border-[#262B35]">
+                  <div className="absolute right-0 mt-2 w-56 z-20 bg-[#101228]/92 backdrop-blur-xl border border-white/[0.1] rounded-lg py-1.5 shadow-2xl">
+                    <div className="px-3.5 py-2 border-b border-white/[0.08]">
                       <p className="text-xs font-semibold text-[#F1F3F5] truncate">
                         {user.displayName || 'Usuario'}
                       </p>
@@ -114,7 +114,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
                     <button
                       type="button"
                       onClick={() => go('profile')}
-                      className="w-full px-3.5 py-2 text-left text-xs text-[#F1F3F5] hover:bg-[#181B21] flex items-center gap-2 cursor-pointer"
+                      className="w-full px-3.5 py-2 text-left text-xs text-[#F1F3F5] hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer"
                     >
                       <Bell className="w-3.5 h-3.5 text-[#A0A8B5]" aria-hidden="true" />
                       <span>Mi perfil y avisos</span>
@@ -127,7 +127,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
                     <button
                       type="button"
                       onClick={() => go('inquiries')}
-                      className="w-full px-3.5 py-2 text-left text-xs text-[#F1F3F5] hover:bg-[#181B21] flex items-center gap-2 cursor-pointer"
+                      className="w-full px-3.5 py-2 text-left text-xs text-[#F1F3F5] hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer"
                     >
                       <Wrench className="w-3.5 h-3.5 text-[#A0A8B5]" aria-hidden="true" />
                       <span>Consultas técnicas</span>
@@ -136,20 +136,20 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
                       <button
                         type="button"
                         onClick={() => go('admin')}
-                        className="w-full px-3.5 py-2 text-left text-xs text-[#39D98A] hover:bg-[#181B21] flex items-center gap-2 cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left text-xs text-[#39D98A] hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer"
                       >
                         <Shield className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Panel de administración</span>
                       </button>
                     )}
-                    <div className="my-1 border-t border-[#262B35]" />
+                    <div className="my-1 border-t border-white/[0.08]" />
                     <button
                       type="button"
                       onClick={() => {
                         setAccountOpen(false);
                         signOut();
                       }}
-                      className="w-full px-3.5 py-2 text-left text-xs text-[#A0A8B5] hover:text-[#F1F3F5] hover:bg-[#181B21] flex items-center gap-2 cursor-pointer"
+                      className="w-full px-3.5 py-2 text-left text-xs text-[#A0A8B5] hover:text-[#F1F3F5] hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Cerrar sesión</span>
@@ -163,7 +163,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="lg:hidden inline-flex items-center justify-center w-10 h-10 text-[#F1F3F5] bg-[#121418] border border-[#262B35] rounded-md cursor-pointer"
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 text-[#F1F3F5] bg-[#12142c]/70 border border-white/[0.12] rounded-md cursor-pointer"
             aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={mobileOpen}
           >
@@ -187,7 +187,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-[#121418] border-b border-[#262B35] px-4 py-4 space-y-1">
+        <div className="lg:hidden bg-[#0e1026]/92 backdrop-blur-xl border-b border-white/[0.08] px-4 py-4 space-y-1">
           {NAV_LINKS.map((item) => (
             <button
               key={item.route}
@@ -195,8 +195,8 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
               onClick={() => go(item.route)}
               className={`block w-full text-left px-3 py-2.5 text-sm font-medium rounded-md cursor-pointer ${
                 currentRoute === item.route
-                  ? 'bg-[#181B21] text-[#39D98A]'
-                  : 'text-[#F1F3F5] hover:bg-[#181B21]'
+                  ? 'bg-white/[0.07] text-[#39D98A]'
+                  : 'text-[#F1F3F5] hover:bg-white/[0.05]'
               }`}
             >
               {item.label}
@@ -207,13 +207,13 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
             onClick={() => go('inquiries')}
             className={`block w-full text-left px-3 py-2.5 text-sm font-medium rounded-md cursor-pointer ${
               currentRoute === 'inquiries'
-                ? 'bg-[#181B21] text-[#39D98A]'
-                : 'text-[#F1F3F5] hover:bg-[#181B21]'
+                ? 'bg-white/[0.07] text-[#39D98A]'
+                : 'text-[#F1F3F5] hover:bg-white/[0.05]'
             }`}
           >
             Consultas técnicas
           </button>
-          <div className="pt-3 mt-3 border-t border-[#262B35] space-y-2">
+          <div className="pt-3 mt-3 border-t border-white/[0.08] space-y-2">
             {!user ? (
               <button
                 type="button"
@@ -230,7 +230,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
                 <button
                   type="button"
                   onClick={() => go('profile')}
-                  className="block w-full text-left px-3 py-2 text-sm text-[#F1F3F5] hover:bg-[#181B21] rounded-md cursor-pointer"
+                  className="block w-full text-left px-3 py-2 text-sm text-[#F1F3F5] hover:bg-white/[0.05] rounded-md cursor-pointer"
                 >
                   Mi perfil {unreadCount > 0 ? `(${unreadCount})` : ''}
                 </button>
@@ -238,7 +238,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
                   <button
                     type="button"
                     onClick={() => go('admin')}
-                    className="block w-full text-left px-3 py-2 text-sm text-[#39D98A] hover:bg-[#181B21] rounded-md cursor-pointer"
+                    className="block w-full text-left px-3 py-2 text-sm text-[#39D98A] hover:bg-white/[0.05] rounded-md cursor-pointer"
                   >
                     Panel de administración
                   </button>
@@ -249,7 +249,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
                     setMobileOpen(false);
                     signOut();
                   }}
-                  className="block w-full text-left px-3 py-2 text-sm text-[#A0A8B5] hover:bg-[#181B21] rounded-md cursor-pointer"
+                  className="block w-full text-left px-3 py-2 text-sm text-[#A0A8B5] hover:bg-white/[0.05] rounded-md cursor-pointer"
                 >
                   Cerrar sesión
                 </button>

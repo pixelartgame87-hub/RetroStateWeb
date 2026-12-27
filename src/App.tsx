@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BlackHoleProvider } from './components/BlackHoleField';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
@@ -142,21 +143,22 @@ function RetroStateApp() {
   }, [state.route, state.slug]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0A0B0D] text-[#F1F3F5]">
-      <Navbar currentRoute={state.route} onNavigate={navigate} />
+    <BlackHoleProvider>
+      <div className="min-h-screen flex flex-col bg-transparent text-[#F1F3F5]">
+        <Navbar currentRoute={state.route} onNavigate={navigate} />
 
-      <main className="flex-1">
-        {loading && state.route === 'home' ? (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 space-y-8 animate-pulse">
-            <div className="h-12 w-2/3 bg-[#121418] rounded-md" />
-            <div className="h-6 w-1/2 bg-[#121418] rounded-md" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8">
-              <div className="h-64 bg-[#121418] rounded-lg" />
-              <div className="h-64 bg-[#121418] rounded-lg" />
-              <div className="h-64 bg-[#121418] rounded-lg" />
+        <main className="flex-1">
+          {loading && state.route !== 'home' ? (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 space-y-8 animate-pulse">
+              <div className="h-12 w-2/3 bg-[#121418]/80 rounded-md" />
+              <div className="h-6 w-1/2 bg-[#121418]/80 rounded-md" />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8">
+                <div className="h-64 bg-[#121418]/80 rounded-lg" />
+                <div className="h-64 bg-[#121418]/80 rounded-lg" />
+                <div className="h-64 bg-[#121418]/80 rounded-lg" />
+              </div>
             </div>
-          </div>
-        ) : (
+          ) : (
           <>
             {state.route === 'home' && (
               <HomePage
@@ -220,10 +222,11 @@ function RetroStateApp() {
             )}
           </>
         )}
-      </main>
+        </main>
 
-      <Footer onNavigate={navigate} />
-    </div>
+        <Footer onNavigate={navigate} />
+      </div>
+    </BlackHoleProvider>
   );
 }
 
