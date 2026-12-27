@@ -1,0 +1,564 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Safety net: default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 2 && slug.size() <= 100 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isOptionalUrl(val) {
+      return val is string && val.size() <= 500 && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^http://.*') ||
+        val.matches('^/src/assets/.*')
+      );
+    }
+
+    function isValidUrlList(listData, maxLen) {
+      return listData is list && listData.size() <= maxLen && (
+        listData.size() == 0 || isOptionalUrl(listData[0])
+      );
+    }
+
+    function isValidStringList(listData, maxLen) {
+      return listData is list && listData.size() <= maxLen && (
+        listData.size() == 0 || (listData[0] is string && listData[0].size() <= 128)
+      );
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'pixelartgame87@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminRole(data, docId) {
+      return data.keys().hasAll(['uid', 'grantedAt']) &&
+        data.keys().hasOnly(['uid', 'grantedAt']) &&
+        data.uid is string && data.uid == docId && isValidId(data.uid) &&
+        data.grantedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'reputation', 'postsCount', 'solutionsCount', 'listingsCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'photoURL', 'bio', 'location', 'specialty',
+          'reputation', 'postsCount', 'solutionsCount', 'listingsCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+        (!('photoURL' in data) || isOptionalUrl(data.photoURL)) &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 320)) &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 80)) &&
+        (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 80)) &&
+        data.reputation is number && data.reputation >= 0 &&
+        data.postsCount is number && data.postsCount >= 0 &&
+        data.solutionsCount is number && data.solutionsCount >= 0 &&
+        data.listingsCount is number && data.listingsCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'savedPostIds', 'followedPostIds', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'whatsapp', 'savedPostIds', 'followedPostIds', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.email is string && data.email.size() <= 160 &&
+        (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 40)) &&
+        isValidStringList(data.savedPostIds, 50) &&
+        isValidStringList(data.followedPostIds, 50) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreProduct(data) {
+      return data.keys().hasAll([
+          'authorId', 'slug', 'name', 'description', 'priceArs', 'category',
+          'manufacturer', 'condition', 'availability', 'imageUrl', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorId', 'slug', 'name', 'description', 'priceArs', 'category',
+          'manufacturer', 'condition', 'availability', 'imageUrl', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.authorId is string && isValidId(data.authorId) &&
+        isValidSlug(data.slug) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 1500 &&
+        data.priceArs is number && data.priceArs >= 0 && data.priceArs <= 100000000 &&
+        data.category in ['Consolas', 'Restauradas', 'Videojuegos', 'Mandos', 'Accesorios', 'Repuestos', 'Cables', 'Componentes'] &&
+        data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 60 &&
+        data.condition in ['Nuevo', 'Restaurado', 'Excelente', 'Muy bueno', 'Usado'] &&
+        data.availability in ['En stock', 'Última unidad', 'Bajo pedido', 'Sin stock'] &&
+        isOptionalUrl(data.imageUrl) &&
+        data.featured is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRepairRecord(data) {
+      return data.keys().hasAll([
+          'authorId', 'slug', 'title', 'manufacturer', 'consoleModel', 'repairType',
+          'initialProblem', 'diagnosis', 'workPerformed', 'status', 'beforeImageUrl',
+          'afterImageUrl', 'publishedDate', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorId', 'slug', 'title', 'manufacturer', 'consoleModel', 'repairType',
+          'initialProblem', 'diagnosis', 'workPerformed', 'status', 'beforeImageUrl',
+          'afterImageUrl', 'publishedDate', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.authorId is string && isValidId(data.authorId) &&
+        isValidSlug(data.slug) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 60 &&
+        data.consoleModel is string && data.consoleModel.size() >= 1 && data.consoleModel.size() <= 80 &&
+        data.repairType is string && data.repairType.size() >= 2 && data.repairType.size() <= 80 &&
+        data.initialProblem is string && data.initialProblem.size() <= 600 &&
+        data.diagnosis is string && data.diagnosis.size() <= 600 &&
+        data.workPerformed is string && data.workPerformed.size() <= 1200 &&
+        data.status in ['En diagnóstico', 'En reparación', 'Completada', 'Entregada'] &&
+        isOptionalUrl(data.beforeImageUrl) &&
+        isOptionalUrl(data.afterImageUrl) &&
+        data.publishedDate is string && data.publishedDate.size() <= 20 &&
+        data.featured is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTechnicalInquiry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'contact', 'consoleModel', 'serviceType', 'description',
+          'photoUrls', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'contact', 'consoleModel', 'serviceType', 'description',
+          'photoUrls', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.contact is string && data.contact.size() >= 4 && data.contact.size() <= 120 &&
+        data.consoleModel is string && data.consoleModel.size() >= 2 && data.consoleModel.size() <= 100 &&
+        data.serviceType is string && data.serviceType.size() >= 2 && data.serviceType.size() <= 80 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 2000 &&
+        isValidUrlList(data.photoUrls, 4) &&
+        data.status in ['Pendiente', 'En revisión', 'Presupuestado', 'En taller', 'Cerrada'] &&
+        data.adminNotes is string && data.adminNotes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMarketplaceListing(data) {
+      return data.keys().hasAll([
+          'sellerId', 'sellerName', 'isOfficial', 'slug', 'title', 'description', 'priceArs',
+          'manufacturer', 'consoleModel', 'generation', 'category', 'condition', 'location',
+          'contactInfo', 'imageUrls', 'status', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sellerId', 'sellerName', 'isOfficial', 'slug', 'title', 'description', 'priceArs',
+          'manufacturer', 'consoleModel', 'generation', 'category', 'condition', 'location',
+          'contactInfo', 'imageUrls', 'status', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.sellerId is string && isValidId(data.sellerId) &&
+        data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 60 &&
+        data.isOfficial is bool &&
+        isValidSlug(data.slug) &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 2000 &&
+        data.priceArs is number && data.priceArs >= 0 && data.priceArs <= 100000000 &&
+        data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 60 &&
+        data.consoleModel is string && data.consoleModel.size() >= 1 && data.consoleModel.size() <= 80 &&
+        data.generation is string && data.generation.size() >= 1 && data.generation.size() <= 40 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 40 &&
+        data.condition in ['Nuevo', 'Como nuevo', 'Muy bueno', 'Bueno', 'Para reparar'] &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 80 &&
+        data.contactInfo is string && data.contactInfo.size() >= 3 && data.contactInfo.size() <= 120 &&
+        isValidUrlList(data.imageUrls, 5) &&
+        data.status in ['Disponible', 'Reservado', 'Vendido'] &&
+        data.featured is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidForumPost(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'authorPhotoURL', 'slug', 'title', 'content',
+          'category', 'manufacturer', 'consoleModel', 'tag', 'imageUrls',
+          'likesCount', 'commentsCount', 'viewsCount', 'solvedCommentId', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorId', 'authorName', 'authorPhotoURL', 'slug', 'title', 'content',
+          'category', 'manufacturer', 'consoleModel', 'tag', 'imageUrls',
+          'likesCount', 'commentsCount', 'viewsCount', 'solvedCommentId', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.authorId is string && isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60 &&
+        isOptionalUrl(data.authorPhotoURL) &&
+        isValidSlug(data.slug) &&
+        data.title is string && data.title.size() >= 5 && data.title.size() <= 140 &&
+        data.content is string && data.content.size() >= 10 && data.content.size() <= 5000 &&
+        data.category in [
+          'Consultas técnicas', 'Reparaciones', 'Electrónica', 'Modificaciones',
+          'Restauración', 'Coleccionismo', 'Tutoriales', 'Compra/Venta'
+        ] &&
+        data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 60 &&
+        data.consoleModel is string && data.consoleModel.size() >= 1 && data.consoleModel.size() <= 80 &&
+        data.tag in ['SOLUCIONADO', 'SIN RESOLVER', 'TUTORIAL', 'DISCUSIÓN', 'GUÍA'] &&
+        isValidUrlList(data.imageUrls, 4) &&
+        data.likesCount is number && data.likesCount >= 0 &&
+        data.commentsCount is number && data.commentsCount >= 0 &&
+        data.viewsCount is number && data.viewsCount >= 0 &&
+        data.solvedCommentId is string && data.solvedCommentId.size() <= 128 &&
+        data.featured is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidForumComment(data, postId) {
+      return data.keys().hasAll([
+          'postId', 'authorId', 'authorName', 'authorPhotoURL', 'body', 'isSolution', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'postId', 'authorId', 'authorName', 'authorPhotoURL', 'body', 'isSolution', 'createdAt', 'updatedAt'
+        ]) &&
+        data.postId is string && data.postId == postId && isValidId(data.postId) &&
+        data.authorId is string && isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60 &&
+        isOptionalUrl(data.authorPhotoURL) &&
+        data.body is string && data.body.size() >= 2 && data.body.size() <= 3000 &&
+        data.isSolution is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidForumLike(data, postId, userId) {
+      return data.keys().hasAll(['userId', 'postId', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'postId', 'createdAt']) &&
+        data.userId is string && data.userId == userId && isValidId(data.userId) &&
+        data.postId is string && data.postId == postId && isValidId(data.postId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'recipientId', 'actorId', 'actorName', 'type', 'message', 'targetRoute', 'read', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recipientId', 'actorId', 'actorName', 'type', 'message', 'targetRoute', 'read', 'createdAt'
+        ]) &&
+        data.recipientId is string && isValidId(data.recipientId) &&
+        data.actorId is string && isValidId(data.actorId) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 60 &&
+        data.type in ['reply', 'solution', 'like', 'inquiry'] &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 240 &&
+        data.targetRoute is string && data.targetRoute.size() >= 1 && data.targetRoute.size() <= 160 &&
+        data.read is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'whatsappNumber', 'contactEmail', 'workshopLocation', 'serviceHours', 'instagramHandle', 'youtubeHandle', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'whatsappNumber', 'contactEmail', 'workshopLocation', 'serviceHours', 'instagramHandle', 'youtubeHandle', 'updatedAt'
+        ]) &&
+        data.whatsappNumber is string && data.whatsappNumber.size() <= 24 &&
+        data.contactEmail is string && data.contactEmail.size() <= 120 &&
+        data.workshopLocation is string && data.workshopLocation.size() <= 120 &&
+        data.serviceHours is string && data.serviceHours.size() <= 120 &&
+        data.instagramHandle is string && data.instagramHandle.size() <= 60 &&
+        data.youtubeHandle is string && data.youtubeHandle.size() <= 60 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'scope', 'description', 'order', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'scope', 'description', 'order', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.scope in ['store', 'forum', 'repair'] &&
+        data.description is string && data.description.size() <= 200 &&
+        data.order is number && data.order >= 0 && data.order <= 1000 &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Admins registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminRole(incoming(), adminId) && incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // Public profiles (no PII)
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if resource.data.uid is string;
+      allow create: if isValidId(userId) && isOwner(userId) && isValidPublicProfile(incoming(), userId) &&
+        incoming().reputation == 0 && incoming().postsCount == 0 &&
+        incoming().solutionsCount == 0 && incoming().listingsCount == 0 &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidPublicProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'location', 'specialty', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['postsCount', 'updatedAt']) && incoming().postsCount == existing().postsCount + 1) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['listingsCount', 'updatedAt']) && incoming().listingsCount == existing().listingsCount + 1) ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly(['reputation', 'solutionsCount', 'updatedAt']) &&
+            incoming().reputation >= existing().reputation && incoming().reputation <= existing().reputation + 15 &&
+            incoming().solutionsCount >= existing().solutionsCount && incoming().solutionsCount <= existing().solutionsCount + 1)
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Private profiles (PII isolated)
+    match /privateProfiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidPrivateProfile(incoming(), userId) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidPrivateProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['whatsapp', 'savedPostIds', 'followedPostIds', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Official Store Products
+    match /storeProducts/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if resource.data.availability is string;
+      allow create: if isValidId(productId) && isAdmin() && isValidStoreProduct(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId) && isAdmin() && isValidStoreProduct(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'name', 'description', 'priceArs', 'category', 'manufacturer',
+          'condition', 'availability', 'imageUrl', 'featured', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Repairs Gallery
+    match /repairs/{repairId} {
+      allow get: if isValidId(repairId);
+      allow list: if resource.data.status is string;
+      allow create: if isValidId(repairId) && isAdmin() && isValidRepairRecord(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(repairId) && isAdmin() && isValidRepairRecord(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'manufacturer', 'consoleModel', 'repairType', 'initialProblem',
+          'diagnosis', 'workPerformed', 'status', 'beforeImageUrl', 'afterImageUrl',
+          'publishedDate', 'featured', 'updatedAt'
+        ]);
+      allow delete: if isValidId(repairId) && isAdmin();
+    }
+
+    // Technical Inquiries (owner or admin only)
+    match /technicalInquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(inquiryId) && isVerifiedUser() && isValidTechnicalInquiry(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Pendiente' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(inquiryId) && isValidTechnicalInquiry(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && existing().status != 'Cerrada' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['contact', 'description', 'photoUrls', 'updatedAt']))
+        );
+      allow delete: if isValidId(inquiryId) && (isAdmin() || (isOwner(existing().ownerId) && existing().status == 'Pendiente'));
+    }
+
+    // Mercado Retro Listings
+    match /marketplaceListings/{listingId} {
+      allow get: if isValidId(listingId);
+      allow list: if resource.data.status in ['Disponible', 'Reservado', 'Vendido'];
+      allow create: if isValidId(listingId) && isVerifiedUser() && isValidMarketplaceListing(incoming()) &&
+        incoming().sellerId == request.auth.uid &&
+        (isAdmin() || (incoming().isOfficial == false && incoming().featured == false)) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(listingId) && isValidMarketplaceListing(incoming()) &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'sellerName', 'isOfficial', 'slug', 'title', 'description', 'priceArs',
+            'manufacturer', 'consoleModel', 'generation', 'category', 'condition',
+            'location', 'contactInfo', 'imageUrls', 'status', 'featured', 'updatedAt'
+          ])) ||
+          (isOwner(existing().sellerId) && incoming().isOfficial == existing().isOfficial &&
+            incoming().featured == existing().featured &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'slug', 'title', 'description', 'priceArs', 'manufacturer', 'consoleModel',
+              'generation', 'category', 'condition', 'location', 'contactInfo', 'imageUrls', 'status', 'updatedAt'
+            ]))
+        );
+      allow delete: if isValidId(listingId) && (isAdmin() || isOwner(existing().sellerId));
+    }
+
+    // Community Forum Posts
+    match /forumPosts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if resource.data.category is string;
+      allow create: if isValidId(postId) && isVerifiedUser() && isValidForumPost(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().likesCount == 0 && incoming().commentsCount == 0 &&
+        incoming().viewsCount == 0 && incoming().solvedCommentId == '' &&
+        (isAdmin() || incoming().featured == false) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId) && isValidForumPost(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'slug', 'content', 'category', 'manufacturer', 'consoleModel',
+            'tag', 'imageUrls', 'solvedCommentId', 'featured', 'updatedAt'
+          ])) ||
+          (isOwner(existing().authorId) && incoming().featured == existing().featured &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'slug', 'content', 'category', 'manufacturer', 'consoleModel',
+              'tag', 'imageUrls', 'solvedCommentId', 'updatedAt'
+            ])) ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            (
+              (incoming().likesCount == existing().likesCount + 1 &&
+                existsAfter(/databases/$(database)/documents/forumPosts/$(postId)/likes/$(request.auth.uid))) ||
+              (incoming().likesCount == existing().likesCount - 1 &&
+                !existsAfter(/databases/$(database)/documents/forumPosts/$(postId)/likes/$(request.auth.uid)))
+            )) ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+            incoming().commentsCount == existing().commentsCount + 1)
+        );
+      allow delete: if isValidId(postId) && (isAdmin() || isOwner(existing().authorId));
+
+      // Subcollection: Comments
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId);
+        allow list: if resource.data.postId == postId;
+        allow create: if isValidId(postId) && isValidId(commentId) && isVerifiedUser() &&
+          isValidForumComment(incoming(), postId) &&
+          incoming().authorId == request.auth.uid &&
+          incoming().isSolution == false &&
+          incoming().createdAt == request.time && incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/forumPosts/$(postId));
+        allow update: if isValidId(postId) && isValidId(commentId) &&
+          isValidForumComment(incoming(), postId) &&
+          incoming().postId == existing().postId &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (isOwner(existing().authorId) && incoming().isSolution == existing().isSolution &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['body', 'updatedAt'])) ||
+            (isVerifiedUser() &&
+              get(/databases/$(database)/documents/forumPosts/$(postId)).data.authorId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['isSolution', 'updatedAt']))
+          );
+        allow delete: if isValidId(postId) && isValidId(commentId) && (isAdmin() || isOwner(existing().authorId));
+      }
+
+      // Subcollection: Likes
+      match /likes/{userId} {
+        allow get: if isValidId(postId) && isValidId(userId);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(postId) && isValidId(userId) && isOwner(userId) &&
+          isValidForumLike(incoming(), postId, userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/forumPosts/$(postId));
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(userId) && isOwner(userId);
+      }
+    }
+
+    // Notifications (recipient or admin only)
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isAdmin() || (isVerifiedUser() && existing().recipientId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.recipientId == request.auth.uid);
+      allow create: if isValidId(notificationId) && isVerifiedUser() && isValidNotification(incoming()) &&
+        incoming().actorId == request.auth.uid &&
+        incoming().read == false &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(notificationId) && isValidNotification(incoming()) &&
+        incoming().recipientId == existing().recipientId &&
+        incoming().actorId == existing().actorId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (isOwner(existing().recipientId) && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+        );
+      allow delete: if isValidId(notificationId) && (isAdmin() || isOwner(existing().recipientId));
+    }
+
+    // Public Site Configuration
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if resource.data.updatedAt is timestamp;
+      allow create, update: if isValidId(configId) && isAdmin() && isValidSiteConfig(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    // Admin-managed categories
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if resource.data.scope in ['store', 'forum', 'repair'];
+      allow create, update: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+  }
+}

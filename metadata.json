@@ -1,0 +1,6 @@
+{
+  "name": "RETRO STATE",
+  "description": "Plataforma especializada en servicio técnico, restauración, tienda retro, marketplace entre usuarios y comunidad técnica de consolas clásicas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

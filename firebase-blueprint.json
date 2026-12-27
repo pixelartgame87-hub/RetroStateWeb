@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Marcador de rol administrador validado en Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Perfil público del usuario sin información personal identificable.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 320 },
+        "location": { "type": "string", "maxLength": 80 },
+        "specialty": { "type": "string", "maxLength": 80 },
+        "reputation": { "type": "number" },
+        "postsCount": { "type": "number" },
+        "solutionsCount": { "type": "number" },
+        "listingsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "reputation", "postsCount", "solutionsCount", "listingsCount", "createdAt", "updatedAt"]
+    },
+    "PrivateProfile": {
+      "title": "PrivateProfile",
+      "description": "Datos privados y preferencias personales del usuario (PII aislada).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "savedPostIds": { "type": "array" },
+        "followedPostIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "savedPostIds", "followedPostIds", "createdAt", "updatedAt"]
+    },
+    "StoreProduct": {
+      "title": "StoreProduct",
+      "description": "Producto oficial de la tienda RETRO STATE.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "priceArs": { "type": "number" },
+        "category": {
+          "type": "string",
+          "enum": ["Consolas", "Restauradas", "Videojuegos", "Mandos", "Accesorios", "Repuestos", "Cables", "Componentes"]
+        },
+        "manufacturer": { "type": "string", "maxLength": 60 },
+        "condition": { "type": "string", "enum": ["Nuevo", "Restaurado", "Excelente", "Muy bueno", "Usado"] },
+        "availability": { "type": "string", "enum": ["En stock", "Última unidad", "Bajo pedido", "Sin stock"] },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "slug", "name", "description", "priceArs", "category", "manufacturer", "condition", "availability", "imageUrl", "featured", "createdAt", "updatedAt"]
+    },
+    "RepairRecord": {
+      "title": "RepairRecord",
+      "description": "Trabajo de reparación y restauración publicado en la galería técnica.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "manufacturer": { "type": "string", "maxLength": 60 },
+        "consoleModel": { "type": "string", "maxLength": 80 },
+        "repairType": { "type": "string", "maxLength": 80 },
+        "initialProblem": { "type": "string", "maxLength": 600 },
+        "diagnosis": { "type": "string", "maxLength": 600 },
+        "workPerformed": { "type": "string", "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["En diagnóstico", "En reparación", "Completada", "Entregada"] },
+        "beforeImageUrl": { "type": "string", "maxLength": 500 },
+        "afterImageUrl": { "type": "string", "maxLength": 500 },
+        "publishedDate": { "type": "string", "maxLength": 20 },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "slug", "title", "manufacturer", "consoleModel", "repairType", "initialProblem", "diagnosis", "workPerformed", "status", "beforeImageUrl", "afterImageUrl", "publishedDate", "featured", "createdAt", "updatedAt"]
+    },
+    "TechnicalInquiry": {
+      "title": "TechnicalInquiry",
+      "description": "Solicitud de diagnóstico o presupuesto técnico enviada por un usuario.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "contact": { "type": "string", "minLength": 4, "maxLength": 120 },
+        "consoleModel": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "serviceType": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "photoUrls": { "type": "array" },
+        "status": { "type": "string", "enum": ["Pendiente", "En revisión", "Presupuestado", "En taller", "Cerrada"] },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "contact", "consoleModel", "serviceType", "description", "photoUrls", "status", "adminNotes", "createdAt", "updatedAt"]
+    },
+    "MarketplaceListing": {
+      "title": "MarketplaceListing",
+      "description": "Publicación de compraventa entre usuarios en Mercado Retro.",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "isOfficial": { "type": "boolean" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "priceArs": { "type": "number" },
+        "manufacturer": { "type": "string", "maxLength": 60 },
+        "consoleModel": { "type": "string", "maxLength": 80 },
+        "generation": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "maxLength": 40 },
+        "condition": { "type": "string", "enum": ["Nuevo", "Como nuevo", "Muy bueno", "Bueno", "Para reparar"] },
+        "location": { "type": "string", "maxLength": 80 },
+        "contactInfo": { "type": "string", "maxLength": 120 },
+        "imageUrls": { "type": "array" },
+        "status": { "type": "string", "enum": ["Disponible", "Reservado", "Vendido"] },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerId", "sellerName", "isOfficial", "slug", "title", "description", "priceArs", "manufacturer", "consoleModel", "generation", "category", "condition", "location", "contactInfo", "imageUrls", "status", "featured", "createdAt", "updatedAt"]
+    },
+    "ForumPost": {
+      "title": "ForumPost",
+      "description": "Tema o publicación técnica en la comunidad RETRO STATE.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "authorPhotoURL": { "type": "string", "maxLength": 500 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 5000 },
+        "category": {
+          "type": "string",
+          "enum": ["Consultas técnicas", "Reparaciones", "Electrónica", "Modificaciones", "Restauración", "Coleccionismo", "Tutoriales", "Compra/Venta"]
+        },
+        "manufacturer": { "type": "string", "maxLength": 60 },
+        "consoleModel": { "type": "string", "maxLength": 80 },
+        "tag": { "type": "string", "enum": ["SOLUCIONADO", "SIN RESOLVER", "TUTORIAL", "DISCUSIÓN", "GUÍA"] },
+        "imageUrls": { "type": "array" },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "viewsCount": { "type": "number" },
+        "solvedCommentId": { "type": "string", "maxLength": 128 },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorPhotoURL", "slug", "title", "content", "category", "manufacturer", "consoleModel", "tag", "imageUrls", "likesCount", "commentsCount", "viewsCount", "solvedCommentId", "featured", "createdAt", "updatedAt"]
+    },
+    "ForumComment": {
+      "title": "ForumComment",
+      "description": "Respuesta o comentario en un tema del foro.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "authorPhotoURL": { "type": "string", "maxLength": 500 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 3000 },
+        "isSolution": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "authorPhotoURL", "body", "isSolution", "createdAt", "updatedAt"]
+    },
+    "ForumLike": {
+      "title": "ForumLike",
+      "description": "Registro único de like de un usuario sobre una publicación del foro.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Notificación dirigida a un usuario por actividad en la comunidad o consultas.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "maxLength": 60 },
+        "type": { "type": "string", "enum": ["reply", "solution", "like", "inquiry"] },
+        "message": { "type": "string", "maxLength": 240 },
+        "targetRoute": { "type": "string", "maxLength": 160 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "actorId", "actorName", "type", "message", "targetRoute", "read", "createdAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Configuración pública administrable del sitio (sin teléfonos inventados).",
+      "type": "object",
+      "properties": {
+        "whatsappNumber": { "type": "string", "maxLength": 24 },
+        "contactEmail": { "type": "string", "maxLength": 120 },
+        "workshopLocation": { "type": "string", "maxLength": 120 },
+        "serviceHours": { "type": "string", "maxLength": 120 },
+        "instagramHandle": { "type": "string", "maxLength": 60 },
+        "youtubeHandle": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["whatsappNumber", "contactEmail", "workshopLocation", "serviceHours", "instagramHandle", "youtubeHandle", "updatedAt"]
+    },
+    "ForumCategory": {
+      "title": "ForumCategory",
+      "description": "Categoría administrable del catálogo y comunidad.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "scope": { "type": "string", "enum": ["store", "forum", "repair"] },
+        "description": { "type": "string", "maxLength": 200 },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "scope", "description", "order", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Usuarios con privilegios administrativos."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Perfiles públicos de vendedores y miembros de la comunidad."
+    },
+    "/privateProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateProfile" },
+      "description": "Información privada (email, whatsapp, guardados, seguidos)."
+    },
+    "/storeProducts/{productId}": {
+      "schema": { "$ref": "#/entities/StoreProduct" },
+      "description": "Productos oficiales publicados por RETRO STATE."
+    },
+    "/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairRecord" },
+      "description": "Galería de reparaciones y restauraciones."
+    },
+    "/technicalInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/TechnicalInquiry" },
+      "description": "Solicitudes de diagnóstico y presupuesto técnico."
+    },
+    "/marketplaceListings/{listingId}": {
+      "schema": { "$ref": "#/entities/MarketplaceListing" },
+      "description": "Publicaciones de Mercado Retro entre particulares y oficiales."
+    },
+    "/forumPosts/{postId}": {
+      "schema": { "$ref": "#/entities/ForumPost" },
+      "description": "Publicaciones y temas del foro técnico."
+    },
+    "/forumPosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ForumComment" },
+      "description": "Respuestas y soluciones de cada tema."
+    },
+    "/forumPosts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/ForumLike" },
+      "description": "Likes únicos por usuario en cada publicación."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Notificaciones de usuario."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Configuración general editable desde administración."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ForumCategory" },
+      "description": "Categorías administrables de la plataforma."
+    }
+  }
+}
